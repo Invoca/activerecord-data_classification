@@ -14,8 +14,6 @@ gem 'rspec_junit_formatter'
 gem 'rspec-mocks'
 gem 'rubocop'
 gem 'rubocop-git'
-gem 'ruby-prof'
-gem 'ruby-prof-flamegraph'
 gem 'simplecov'
 gem 'simplecov-lcov'
 
