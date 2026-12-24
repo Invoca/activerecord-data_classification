@@ -47,7 +47,7 @@ module ActiveRecord
 
           def nested_aggregate_columns(klass, prefix, models)
             klass.aggregated_attribute_handlers.map do |field, handler|
-              columns_for_aggregate_attribute(handler, field, models + [klass], prefix)
+              columns_for_aggregate_attribute(handler, field, [klass, *models], prefix)
             end
           end
 
@@ -58,19 +58,13 @@ module ActiveRecord
           def columns_for_aggregate_attribute(handler, key, models, prefix)
             case handler
             when *AGGREGATE_BUILTINS.keys
-              Column.new(
-                "#{prefix}#{key}\"", AGGREGATE_BUILTINS[handler.class],
-                sensitivity_friendly(models, nil), sensitivity_source(models, nil), anonymization_type, models
-              )
+              aggregate_column("#{prefix}#{key}\"", AGGREGATE_BUILTINS[handler.class], models)
             when ::Aggregate::Attribute::List
               columns_for_aggregate_has_many(handler, key, models, prefix)
             when ::Aggregate::Attribute::NestedAggregate
               nested_aggregate_columns(handler.class_name.constantize, "#{prefix}#{key}.", models)
             when ::Aggregate::Attribute::SchemaVersion
-              Column.new(
-                "#{prefix}schema_version\"", "schema_version",
-                sensitivity_friendly(models, nil), sensitivity_source(models, nil), anonymization_type, models
-              )
+              aggregate_column("#{prefix}schema_version\"", "schema_version", models)
             else
               raise "Unexpected handler #{handler.inspect}"
             end
@@ -79,14 +73,7 @@ module ActiveRecord
           def columns_for_aggregate_has_many(handler, key, models, prefix)
             case handler.element_helper
             when *AGGREGATE_BUILTINS.keys
-              Column.new(
-                "#{prefix}#{key}\"",
-                "list of #{AGGREGATE_BUILTINS[handler.element_helper.class]}",
-                sensitivity_friendly(models, nil),
-                sensitivity_source(models, nil),
-                anonymization_type,
-                models
-              )
+              aggregate_column("#{prefix}#{key}\"", "list of #{AGGREGATE_BUILTINS[handler.element_helper.class]}", models)
             when ::Aggregate::Attribute::NestedAggregate
               nested_aggregate_columns(handler.element_helper.class_name.constantize, "#{prefix}#{key}.*.", models)
             else

@@ -18,7 +18,43 @@ If bundler is not being used to manage dependencies, install the gem by executin
 
 ## Usage
 
-TODO: Write usage instructions here
+Classify a model with one of the nine contract ids. The class-level id is a default; a field-level id wins.
+
+```ruby
+class Webhook < ApplicationRecord
+  include ActiveRecord::DataClassification::ModelAnnotation
+
+  data_classification :business
+
+  declare_schema do
+    string :url_template, limit: 1000, data_classification: :credential
+  end
+end
+```
+
+The ids are `infra-secret`, `credential`, `direct-identifier`, `indirect-identifier`, `protected`, `external-id`,
+`internal-id`, `business` and `none`. Write them as symbols with underscores, or as the hyphenated string.
+
+A column gets its id from the first of these that applies: its field-level tag, its structural role, the class
+default, then `PENDING_CLASSIFICATION`. Configure the structural roles once, in one place:
+
+```ruby
+ActiveRecord::DataClassification.configure do |config|
+  config.field_classification_defaults = {
+    primary_key: :internal_id, belongs_to_foreign_key: :internal_id, polymorphic_type: :internal_id, sti_type: :internal_id,
+    created_at: :business, updated_at: :business, lock_version: :business
+  }
+  config.classified_class_names = { "SomeGem::Model" => :direct_identifier } # classes the app cannot annotate itself
+  config.load_models { Rails.application.eager_load! }
+end
+
+ActiveRecord::DataClassification::Report.rows # one Hash per column; .generate is the same as tab-separated text
+```
+
+A table with no model is reported with every column `PENDING_CLASSIFICATION`, unless it is in `config.ignored_tables`.
+
+Upgrading from 0.1.x: `data_security` is now `data_classification` and takes the ids above, not `Public`, `Private` or
+`Confidential`. A stale tag raises when the class loads.
 
 ## Development
 

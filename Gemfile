@@ -7,7 +7,9 @@ gemspec
 
 gem "appraisal"
 gem "appraisal-matrix"
+gem "activerecord-nulldb-adapter", "~> 1.1.1"
 gem "csv"
+gem "declare_schema", "~> 4.1"
 gem "rake"
 gem 'rspec'
 gem 'rspec_junit_formatter'
