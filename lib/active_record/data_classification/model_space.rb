@@ -4,6 +4,7 @@ module ActiveRecord
   module DataClassification
     module ModelSpace
       class << self
+        # One reflection per table that has at least one model, in table order.
         def models
           models_by_table.map do |table, all_models|
             DataClassification::ModelReflection.new(table, all_models)
@@ -12,6 +13,10 @@ module ActiveRecord
 
         def all_mysql_model_tables
           models_by_table.keys
+        end
+
+        def reset!
+          @models_by_table = nil
         end
 
         private
@@ -26,18 +31,17 @@ module ActiveRecord
           # Some rails models raise an error when you call table name on them.  Ignore these.
         end
 
+        # ObjectSpace has no stable order, so the result is sorted by table and, within a table, by model name.
+        # An anonymous class has no stable identity, so it is not reported.
         def models_by_table
-          unless @models_by_table
-            @models_by_table = {}
+          @models_by_table ||= begin
+            found = Hash.new { |hash, table| hash[table] = [] }
             ObjectSpace.each_object(Class) do |model|
               table_name = table_for_model(model)
-              if include_table?(table_name)
-                @models_by_table[table_name] ||= []
-                @models_by_table[table_name] << model
-              end
+              found[table_name] << model if include_table?(table_name) && model.name
             end
+            found.sort.to_h.transform_values { |models| models.sort_by(&:name) }
           end
-          @models_by_table
         end
       end
     end
